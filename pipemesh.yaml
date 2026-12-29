@@ -4,12 +4,12 @@
 # can affect it.
 #
 # How: the graph job (a build) fingerprints every service from Turborepo's
-# own task hashes (turbo/fingerprint@1, `turbo run build --dry=json`) and
-# produces one artifact per service. Each dispatch job (job_type: pipeline)
-# watches its service's artifact and hands the revision over when it changed
-# since that job last did — so a service that sat out ten commits still
-# sees all ten when the next one changes it, and a README or a sibling's
-# change reaches no one.
+# own task hashes (turbo/fingerprint@1, `turbo run build test --dry=json`)
+# and produces one artifact per service, which that service's build reads.
+# Each dispatch job (job_type: pipeline) hands the revision over when
+# something its child's jobs read changed since it last did — so a service
+# that sat out ten commits still sees all ten when the next one changes it,
+# and a README or a sibling's change reaches no one.
 
 service: !include .pipemesh/service.yaml
 
@@ -29,8 +29,6 @@ dispatch:
         install: corepack enable && pnpm install --frozen-lockfile
         turbo: pnpm -s turbo
         deployables: services/
-        # What the task hashes cannot see: how each service ships.
-        extra: .pipemesh/service.yaml deploy
       produces:
         orders: fingerprints/orders
         payments: fingerprints/payments
@@ -38,51 +36,39 @@ dispatch:
         notifications: fingerprints/notifications
         catalog: fingerprints/catalog
 
+    # One child pipeline per service, all from the same body. Each job hands
+    # the revision over when something its child's jobs read changed: the
+    # service's own graph entry, or deploy/.
     orders:
       job_type: pipeline
       stage: dispatch
-      fingerprint:
-        artifacts: [graph/orders]
-        checkout: false
       body: !ref service
-      env:
-        SERVICE: orders
+      with:
+        service: orders
     payments:
       job_type: pipeline
       stage: dispatch
-      fingerprint:
-        artifacts: [graph/payments]
-        checkout: false
       body: !ref service
-      env:
-        SERVICE: payments
+      with:
+        service: payments
     inventory:
       job_type: pipeline
       stage: dispatch
-      fingerprint:
-        artifacts: [graph/inventory]
-        checkout: false
       body: !ref service
-      env:
-        SERVICE: inventory
+      with:
+        service: inventory
     notifications:
       job_type: pipeline
       stage: dispatch
-      fingerprint:
-        artifacts: [graph/notifications]
-        checkout: false
       body: !ref service
-      env:
-        SERVICE: notifications
+      with:
+        service: notifications
     catalog:
       job_type: pipeline
       stage: dispatch
-      fingerprint:
-        artifacts: [graph/catalog]
-        checkout: false
       body: !ref service
-      env:
-        SERVICE: catalog
+      with:
+        service: catalog
 
 pipemesh:
   pipelines:

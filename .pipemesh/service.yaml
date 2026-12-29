@@ -1,8 +1,14 @@
 # One service's pipeline. The dispatch pipeline registers it once per
-# service (orders, payments, …) with SERVICE set; each copy has its own
-# history, board and URL, and receives only the revisions Turborepo's
-# task graph says change that service.
+# service (orders, payments, …) with `service` set; each copy has its own
+# history, board and URL, and receives only the revisions that change
+# something its jobs read.
 type: pipeline
+params:
+  service:
+    type: string
+    required: true
+env:
+  SERVICE: ${{ params.service }}
 stages:
   - build
   - staging
@@ -11,9 +17,14 @@ jobs:
   build:
     # Checks out the whole workspace: pnpm installs every package from the
     # root lockfile, and turbo builds the service with the libraries it
-    # depends on.
+    # depends on. The graph's entry for the service says whether any of it
+    # changed for this service (checkout_fingerprint:).
     job_type: build
     stage: build
+    consumes:
+      INPUTS: ../graph/${{ params.service }}
+    checkout: true
+    checkout_fingerprint: !env INPUTS
     # Vercel Remote Cache, no stored key: vercel/turborepo-token@1 turns
     # the job's Pipemesh identity into a short-lived Turborepo token (an
     # OIDC policy on the vgonzalo Vercel team allows these build jobs, by

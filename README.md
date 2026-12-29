@@ -11,16 +11,16 @@ libs/http    ─┴─ every service
 ```
 
 - `pipemesh.yaml` — the dispatch pipeline: a `graph` build fingerprints
-  every service, and one `job_type: pipeline` job per service consumes its
-  fingerprint and hands the revision over when it changed (it checks out
-  nothing: the entry is its only input).
+  every service, and one `job_type: pipeline` job per service hands the
+  revision over when something that service's jobs read changed.
 - `.pipemesh/service.yaml` — each service's own pipeline: a `job_type: build`
   that builds and tests with Turborepo (the service and the packages it
-  depends on, from the whole workspace), then staging and production, two
+  depends on, from the whole workspace; `checkout_fingerprint:` takes the
+  graph's word for whether any of it changed), then staging and production, two
   `job_type: deploy` jobs that ship only a bundle that is new to them, or a
   changed deploy script (`checkout: [deploy]`).
 - `turbo/fingerprint@1` (a Pipemesh component) — one file per service from
-  Turborepo's task hashes (`turbo run build --dry=json`): it changes
+  Turborepo's task hashes (`turbo run build test --dry=json`): it changes
   exactly when a change can change the service.
 - `vercel/turborepo-token@1` + `turbo/remote-cache@1` — each service
   build reads and writes Vercel's Remote Cache with no stored key: the
