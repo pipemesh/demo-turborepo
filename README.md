@@ -26,6 +26,9 @@ libs/http    ─┴─ every service
   build reads and writes Vercel's Remote Cache with no stored key: the
   job's Pipemesh identity is exchanged for a short-lived Turborepo token,
   and turbo is pointed at the cache with it.
+- **The pnpm store** is a Pipemesh `cache:` keyed on `pnpm-lock.yaml`, shared by
+  every job that installs: the remote cache holds what Turborepo builds, this
+  one what pnpm downloads.
 - **Test reports** — every package's `test` script also writes its
   results as Markdown (`tools/markdown-reporter.mjs`, a `node:test`
   reporter; a cached test task restores it), and each service's build shows

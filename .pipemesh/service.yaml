@@ -38,12 +38,19 @@ jobs:
         with:
           team: vgonzalo
     image: node:22-bookworm@sha256:363e1587494626837fa7f9a23bdb453d13b0ff3c67c705c2805cfc69c2d2fad7
+    # pnpm's store, per lockfile: pnpm install takes its packages from it.
+    cache:
+      key: pnpm-${checksum:pnpm-lock.yaml}
+      restore_keys:
+        - pnpm-
+      paths:
+        - .pnpm-store
     # The service's test report is kept whether its tests pass or not: a
     # failing run is when it matters most. Turborepo restores it with a
     # cached test task (outputs in turbo.json).
     script: |
       corepack enable
-      pnpm install --frozen-lockfile
+      pnpm install --frozen-lockfile --prefer-offline --store-dir .pnpm-store
       # The service and every workspace package it depends on: a change
       # to libs/money builds and tests money, then orders.
       rc=0
